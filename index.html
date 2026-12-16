@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Симуляция: Электроизмерительные приборы</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --panel-bg: #ffffff;
+            --accent-color: #0d9488;
+            --accent-hover: #14b8a6;
+            --orange-color: #f97316;
+            --orange-dark: #ea580c;
+            --sky-color: #38bdf8;
+            --teal-color: #0f766e;
+            --text-color: #0f172a;
+            --text-muted: #475569;
+            --success-color: #059669;
+            --error-color: #dc2626;
+            --input-bg: #f8fafc;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-color);
+            background-image: radial-gradient(circle at 50% 0%, #1e293b 0%, #0f172a 100%);
+            color: var(--text-color);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+        }
+
+        .author-signature {
+            position: fixed;
+            bottom: 8px;
+            right: 14px;
+            font-size: 0.9rem;
+            color: #64748b;
+            font-weight: 700;
+            letter-spacing: 1px;
+            z-index: 100;
+            pointer-events: none;
+            opacity: 0.7;
+        }
+
+        .panel {
+            background-color: var(--panel-bg);
+            border-radius: 20px;
+            padding: 18px 24px;
+            width: 96vw;
+            max-width: 1300px;
+            height: 96vh;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            border-top: 6px solid var(--accent-color);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        h2 {
+            margin: 0 0 14px 0;
+            text-align: center;
+            font-size: clamp(1.3rem, 2.4vh, 1.7rem);
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            background: linear-gradient(90deg, #0891b2 0%, #14b8a6 50%, #0d9488 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            flex-shrink: 0;
+        }
+
+        .trainer-layout {
+            display: flex;
+            gap: 22px;
+            align-items: stretch;
+            flex: 1;
+            min-height: 0;
+        }
+
+        .trainer-left {
+            flex: 1.5;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            background: #f1f5f9;
+            border-radius: 16px;
+            padding: 16px;
+            border: 1px solid #e2e8f0;
+            min-height: 0;
+        }
+
+        .meter-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            flex: 1;
+            min-height: 0;
+            filter: drop-shadow(0 18px 22px rgba(0,0,0,0.18));
+        }
+
+        .meter-container svg {
+            width: 100%;
+            max-width: 500px;
+            height: auto;
+            max-height: 100%;
+        }
+
+        .trainer-right {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            min-height: 0;
+            padding-top: 6px;
+        }
+
+        .control-group { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+
+        .control-group > label {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            width: 100%;
+            max-width: 340px;
+        }
+
+        .toggle-btn {
+            flex: 1;
+            min-height: 58px;
+            padding: 8px 10px;
+            border: 2px solid #cbd5e1;
+            border-radius: 10px;
+            background: #ffffff;
+            color: var(--text-muted);
+            font-weight: 800;
+            font-size: 1rem;
+            line-height: 1.25;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+
+        .toggle-btn:hover:not(:disabled) {
+            border-color: var(--orange-color);
+            transform: translateY(-1px);
+        }
+
+        .toggle-btn.active {
+            background: linear-gradient(135deg, var(--orange-color), var(--orange-dark));
+            color: white;
+            border-color: var(--orange-dark);
+            box-shadow: 0 4px 12px -2px rgba(249, 115, 22, 0.5);
+            text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+        }
+
+        .toggle-btn:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .right-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 10px;
+        }
+
+        button.action-btn {
+            padding: 13px 16px;
+            border-radius: 10px;
+            border: 2px solid #cbd5e1;
+            background-color: var(--input-bg);
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: var(--text-color);
+            width: 100%;
+        }
+
+        button.action-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.12); }
+        button.action-btn:active:not(:disabled) { transform: translateY(0); }
+
+        button.primary {
+            background: linear-gradient(135deg, var(--accent-hover), var(--accent-color));
+            color: white;
+            border: none;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+            box-shadow: 0 4px 8px -1px rgba(13, 148, 136, 0.4);
+        }
+        button.primary:hover:not(:disabled) {
+            background: linear-gradient(135deg, #2dd4bf, var(--accent-hover));
+            box-shadow: 0 8px 18px -3px rgba(13, 148, 136, 0.5);
+        }
+
+        button.secondary { background: #ffffff; color: var(--text-muted); border: 2px solid #cbd5e1; }
+        button.secondary:hover:not(:disabled) { background: #f8fafc; border-color: #94a3b8; }
+
+        .feedback-box {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+        }
+
+        .feedback {
+            font-weight: 700;
+            font-size: 1.02rem;
+            line-height: 1.5;
+            padding: 12px 16px;
+            border-radius: 10px;
+            animation: fadeIn 0.3s ease;
+            width: 100%;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+
+        .feedback.success { color: #065f46; background-color: #d1fae5; border: 2px solid #a7f3d0; text-align: center; }
+        .feedback.error { color: #991b1b; background-color: #fee2e2; border: 2px solid #fecaca; }
+        .feedback.error small { font-weight: 600; font-size: 0.98rem; display: block; margin-top: 4px; line-height: 1.5; }
+
+        .simulation-results {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            background: #ffffff;
+            padding: 16px 20px;
+            border-radius: 14px;
+            border: 2px solid #e2e8f0;
+            width: 100%;
+            max-width: 560px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+            transition: opacity 0.3s;
+            flex-shrink: 0;
+        }
+
+        .disabled-panel { opacity: 0.4; pointer-events: none; filter: grayscale(0.5); }
+
+        .result-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            font-weight: 700;
+            font-size: 1.05rem;
+        }
+
+        .input-group { display: flex; align-items: center; gap: 8px; font-weight: 700; white-space: nowrap; }
+
+        input[type="text"] {
+            width: 80px;
+            padding: 9px;
+            border: 2px solid #cbd5e1;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: var(--text-color);
+            background: var(--input-bg);
+            transition: all 0.2s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 4px rgba(13, 148, 136, 0.15);
+        }
+
+        input.error {
+            border-color: var(--error-color);
+            background-color: #fef2f2;
+            color: var(--error-color);
+            animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        input.correct {
+            border-color: var(--success-color);
+            background-color: #d1fae5;
+            color: #065f46;
+            transition: all 0.5s ease;
+        }
+
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
+        }
+
+        .tooltip-btn {
+            background: #e2e8f0;
+            border: 2px solid #cbd5e1;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            font-weight: 900;
+            color: #475569;
+            cursor: help;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            transition: all 0.2s;
+            flex-shrink: 0;
+            position: relative;
+            padding: 0;
+        }
+
+        .tooltip-btn:hover { background: var(--accent-color); color: white; border-color: var(--accent-color); }
+
+        .tooltip-btn:hover::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: 130%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #0f172a;
+            color: white;
+            padding: 14px 18px;
+            border-radius: 12px;
+            font-size: 1rem;
+            line-height: 1.5;
+            font-weight: 600;
+            z-index: 50;
+            width: max-content;
+            max-width: 420px;
+            min-width: 260px;
+            text-align: left;
+            box-shadow: 0 12px 24px -4px rgba(0,0,0,0.45);
+            pointer-events: none;
+            border: 1px solid var(--sky-color);
+            white-space: normal;
+            word-wrap: break-word;
+        }
+
+        .test-meters {
+            display: flex;
+            justify-content: center;
+            gap: 22px;
+            flex: 1;
+            min-height: 0;
+        }
+
+        .test-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: #ffffff;
+            padding: 14px 18px;
+            border-radius: 16px;
+            border: 2px solid #e2e8f0;
+            flex: 1;
+            max-width: 560px;
+            box-shadow: 0 8px 14px -4px rgba(0,0,0,0.06);
+            min-height: 0;
+        }
+
+        .test-item .meter-container { margin: 8px 0 10px 0; }
+        .test-item .meter-container svg { max-width: 440px; max-height: 30vh; }
+
+        .test-questions {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 100%;
+            background: #f8fafc;
+            padding: 14px 16px;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .test-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 1.05rem;
+            font-weight: 700;
+        }
+
+        .test-row input { width: 80px; padding: 9px; font-size: 1.1rem; }
+
+        .hint {
+            font-size: 1rem;
+            color: #ffffff;
+            background: linear-gradient(135deg, var(--orange-color), var(--orange-dark));
+            padding: 8px 18px;
+            border-radius: 20px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.15);
+            flex-shrink: 0;
+        }
+
+        .item-feedback {
+            width: 100%;
+            min-height: 14px;
+            margin-top: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .item-feedback .feedback {
+            padding: 8px 12px;
+            font-size: 0.95rem;
+            width: 100%;
+        }
+
+        .item-feedback .feedback.error { text-align: left; font-weight: 600; }
+
+        .test-feedback-slot {
+            flex-shrink: 0;
+            min-height: 58px;
+            margin-top: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .test-feedback-slot .feedback { width: 100%; }
+
+        .test-buttons { display: flex; gap: 15px; flex-shrink: 0; }
+
+        .needle-group {
+            transform-origin: 200px 200px;
+            transition: transform 1.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .nav-arrow {
+            position: absolute;
+            top: 18px;
+            right: 18px;
+            background: #ffffff;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            width: 48px;
+            height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.08);
+            z-index: 10;
+        }
+        .nav-arrow:hover { background: #f8fafc; border-color: var(--accent-color); transform: scale(1.05); }
+        .nav-arrow svg { width: 26px; height: 26px; fill: var(--accent-color); }
+
+        .page { display: none; height: 100%; }
+        .page.active { display: flex; flex-direction: column; height: 100%; }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <div class="author-signature">АлексеЕВа</div>
+
+    <div id="page-trainer" class="page active">
+        <div class="panel">
+            <div class="nav-arrow" id="goToTest" title="Перейти к проверочному заданию">
+                <svg viewBox="0 0 24 24"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>
+            </div>
+
+            <h2>Электроизмерительные приборы</h2>
+
+            <div class="trainer-layout">
+                <div class="trainer-left">
+                    <div class="meter-container" id="trainerMeterContainer"></div>
+
+                    <div class="simulation-results disabled-panel" id="simResults">
+                        <div class="result-row">
+                            <label>Предел измерения:</label>
+                            <div class="input-group">
+                                <input type="text" id="inputLimit" placeholder="...">
+                                <span id="unitLimit">А</span>
+                                <button class="tooltip-btn" data-tooltip="Это максимальное значение шкалы — самое правое оцифрованное число.">?</button>
+                            </div>
+                        </div>
+
+                        <div class="result-row">
+                            <label>Цена деления (ЦД):</label>
+                            <div class="input-group">
+                                <input type="text" id="inputCd" placeholder="...">
+                                <span id="unitCd">А</span>
+                                <button class="tooltip-btn" data-tooltip="Разность двух соседних оцифрованных чисел, делённая на количество делений между ними.">?</button>
+                            </div>
+                        </div>
+
+                        <div class="result-row">
+                            <label>Показания прибора:</label>
+                            <div class="input-group">
+                                <span id="unitVal">I = (</span>
+                                <input type="text" id="inputVal" placeholder="...">
+                                <span>±</span>
+                                <input type="text" id="inputErr" placeholder="...">
+                                <span id="unitValEnd">) А</span>
+                                <button class="tooltip-btn" data-tooltip="Значение величины и погрешность должны быть записаны с одинаковым числом знаков после запятой.">?</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="trainer-right">
+                    <div class="control-group">
+                        <label>Тип прибора:</label>
+                        <div class="button-group" id="deviceButtons">
+                            <button class="toggle-btn active" data-value="ammeter">Амперметр</button>
+                            <button class="toggle-btn" data-value="voltmeter">Вольтметр</button>
+                        </div>
+                    </div>
+                    <div class="control-group">
+                        <label>Погрешность:</label>
+                        <div class="button-group" id="errorButtons">
+                            <button class="toggle-btn" data-value="full">Цена деления</button>
+                            <button class="toggle-btn active" data-value="half">Половина цены деления</button>
+                        </div>
+                    </div>
+
+                    <div class="right-actions">
+                        <button class="action-btn primary" id="startSimBtn">▶ Запустить симуляцию</button>
+                        <button class="action-btn secondary" id="resetSimBtn">↺ Сбросить</button>
+                        <button class="action-btn primary hidden" id="checkBtn">✓ Проверить ответы</button>
+                    </div>
+
+                    <div class="feedback-box">
+                        <div class="feedback hidden" id="simFeedback"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="page-test" class="page">
+        <div class="panel">
+            <div class="nav-arrow" id="goToTrainer" title="Вернуться к тренажеру">
+                <svg viewBox="0 0 24 24"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
+            </div>
+
+            <h2>Проверочное задание</h2>
+            <div class="test-meters" id="testMetersContainer"></div>
+
+            <div class="test-feedback-slot">
+                <div class="feedback hidden" id="testFeedback"></div>
+            </div>
+
+            <div class="test-buttons">
+                <button class="action-btn primary hidden" id="checkTestBtn" style="flex:1;">✓ Завершить задание</button>
+                <button class="action-btn secondary" id="startTestBtn" style="flex:1;">↺ Начать заново</button>
+            </div>
+        </div>
+    </div>
+
+<script>
+    function getErrorWord(count) {
+        const n = Math.abs(count) % 100, n1 = n % 10;
+        if (n > 10 && n < 20) return 'ошибок';
+        if (n1 > 1 && n1 < 5) return 'ошибки';
+        if (n1 === 1) return 'ошибку';
+        return 'ошибок';
+    }
+
+    function getSignWord(count) {
+        const n = Math.abs(count) % 100, n1 = n % 10;
+        if (n > 10 && n < 20) return 'знаков';
+        if (n1 === 1) return 'знак';
+        if (n1 > 1 && n1 < 5) return 'знака';
+        return 'знаков';
+    }
+
+    function enforceNumericInput(e) {
+        let val = e.target.value.replace(/,/g, '.').replace(/[^0-9.]/g, '');
+        const parts = val.split('.');
+        if (parts.length > 2) val = parts[0] + '.' + parts.slice(1).join('');
+        e.target.value = val;
+    }
+
+    function createMeterSVG(type, maxValue, totalDivisions, majorStep, valueDivIndex, animate = false, uid = 'default') {
+        const unit = type === 'ammeter' ? 'A' : 'V';
+        const startAngle = -50, endAngle = 50, angleRange = endAngle - startAngle;
+        let ticks = '', labels = '';
+
+        for (let i = 0; i <= totalDivisions; i++) {
+            const angle = startAngle + (i / totalDivisions) * angleRange;
+            const rad = (angle - 90) * Math.PI / 180;
+            const isMajor = i % majorStep === 0;
+            const isMiddle = !isMajor && (i % (majorStep / 2) === 0);
+            let tickLength = isMajor ? 22 : (isMiddle ? 16 : 10);
+            const outerRadius = 130, innerRadius = outerRadius - tickLength;
+            const x1 = 200 + outerRadius * Math.cos(rad), y1 = 200 + outerRadius * Math.sin(rad);
+            const x2 = 200 + innerRadius * Math.cos(rad), y2 = 200 + innerRadius * Math.sin(rad);
+            ticks += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${isMajor ? '#0f172a' : '#64748b'}" stroke-width="${isMajor ? 3 : 1.5}" stroke-linecap="round"/>`;
+            if (isMajor) {
+                const val = (i / totalDivisions) * maxValue;
+                const textRadius = outerRadius + 26;
+                labels += `<text x="${200 + textRadius * Math.cos(rad)}" y="${200 + textRadius * Math.sin(rad)}" text-anchor="middle" dominant-baseline="central" font-size="18" font-family="system-ui" font-weight="800" fill="#0f172a">${Number.isInteger(val) ? val : val.toFixed(1)}</text>`;
+            }
+        }
+
+        const targetAngle = startAngle + (valueDivIndex / totalDivisions) * angleRange;
+        const initialAngle = animate ? startAngle : targetAngle;
+
+        return `
+        <svg width="400" height="300" viewBox="0 0 400 300">
+            <defs>
+                <linearGradient id="bodyGrad-${uid}" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#475569"/><stop offset="15%" stop-color="#94a3b8"/>
+                    <stop offset="50%" stop-color="#475569"/><stop offset="100%" stop-color="#1e293b"/>
+                </linearGradient>
+                <radialGradient id="panelGrad-${uid}" cx="50%" cy="50%" r="50%">
+                    <stop offset="70%" stop-color="#ffffff"/><stop offset="100%" stop-color="#f1f5f9"/>
+                </radialGradient>
+                <linearGradient id="glassGrad-${uid}" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#ffffff" stop-opacity="0.55"/>
+                    <stop offset="45%" stop-color="#ffffff" stop-opacity="0.08"/>
+                    <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+                </linearGradient>
+                <filter id="shadow-${uid}" x="-10%" y="-10%" width="120%" height="120%">
+                    <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#000" flood-opacity="0.3"/>
+                </filter>
+            </defs>
+            <rect x="10" y="10" width="380" height="280" rx="16" fill="url(#bodyGrad-${uid})" filter="url(#shadow-${uid})"/>
+            <rect x="13" y="13" width="374" height="274" rx="13" fill="none" stroke="#cbd5e1" stroke-width="1" opacity="0.5"/>
+            <rect x="30" y="28" width="340" height="165" rx="8" fill="url(#panelGrad-${uid})" stroke="#94a3b8" stroke-width="2"/>
+            <path d="M 60 200 A 140 140 0 0 1 340 200" fill="none" stroke="#cbd5e1" stroke-width="8" stroke-linecap="round" opacity="0.4" transform="translate(0,5)"/>
+            <g>${ticks}</g>
+            <g>${labels}</g>
+            <g class="needle-group" style="transform: rotate(${initialAngle}deg);" id="needle-${uid}">
+                <polygon points="200,200 197,115 200,105 203,115" fill="#000" opacity="0.2" transform="translate(2,2)"/>
+                <polygon points="200,200 197.5,115 200,100 202.5,115" fill="#dc2626"/>
+                <circle cx="200" cy="205" r="12" fill="#991b1b"/>
+                <circle cx="200" cy="205" r="6" fill="#dc2626"/>
+            </g>
+            <circle cx="200" cy="200" r="10" fill="#334155"/>
+            <circle cx="200" cy="200" r="4" fill="#94a3b8"/>
+            <text x="200" y="160" text-anchor="middle" font-size="42" font-family="system-ui" font-weight="900" fill="#0f172a" opacity="0.15">${unit}</text>
+            <g transform="translate(70,245)">
+                <circle r="16" fill="#64748b" filter="url(#shadow-${uid})"/>
+                <circle r="12" fill="url(#bodyGrad-${uid})"/>
+                <rect x="-6" y="-2" width="12" height="4" fill="#334155" rx="1"/>
+                <circle r="3" fill="#94a3b8"/>
+            </g>
+            <g transform="translate(330,245)">
+                <circle r="16" fill="#64748b" filter="url(#shadow-${uid})"/>
+                <circle r="12" fill="url(#bodyGrad-${uid})"/>
+                <rect x="-6" y="-2" width="12" height="4" fill="#334155" rx="1"/>
+                <circle r="3" fill="#94a3b8"/>
+            </g>
+            <path d="M 30 28 Q 200 8 370 28 L 370 120 Q 200 95 30 120 Z" fill="url(#glassGrad-${uid})" pointer-events="none"/>
+        </svg>`;
+    }
+
+    let lastConfig = null;
+    function getRandomMeterParams(type) {
+        const configs = type === 'ammeter' ? [
+            {max:1,divs:10,step:5},{max:1.5,divs:15,step:5},{max:2,divs:20,step:10},{max:2.5,divs:25,step:5},
+            {max:3,divs:15,step:5},{max:4,divs:20,step:10},{max:5,divs:25,step:5},{max:6,divs:30,step:10},
+            {max:8,divs:20,step:10},{max:10,divs:20,step:5}
+        ] : [
+            {max:5,divs:25,step:5},{max:10,divs:20,step:10},{max:15,divs:15,step:5},{max:20,divs:20,step:10},
+            {max:25,divs:25,step:5},{max:30,divs:15,step:5},{max:50,divs:25,step:5},{max:100,divs:20,step:10}
+        ];
+        const filtered = configs.filter(c => !lastConfig || c.max !== lastConfig.max);
+        const chosen = filtered[Math.floor(Math.random() * filtered.length)];
+        lastConfig = chosen;
+        return { maxValue: chosen.max, totalDivisions: chosen.divs, majorStep: chosen.step, cd: chosen.max / chosen.divs };
+    }
+
+    function setupToggleGroup(containerId) {
+        const container = document.getElementById(containerId);
+        const buttons = container.querySelectorAll('.toggle-btn');
+        buttons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (btn.disabled) return;
+                buttons.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+            });
+        });
+        return {
+            getValue: () => container.querySelector('.toggle-btn.active').dataset.value,
+            setEnabled: (enabled) => buttons.forEach(b => b.disabled = !enabled)
+        };
+    }
+
+    const deviceToggle = setupToggleGroup('deviceButtons');
+    const errorToggle = setupToggleGroup('errorButtons');
+
+    let currentTrainerData = null;
+
+    function renderTrainer(type, params, divIndex, animate, uid) {
+        document.getElementById('trainerMeterContainer').innerHTML =
+            createMeterSVG(type, params.maxValue, params.totalDivisions, params.majorStep, divIndex, animate, uid);
+    }
+
+    function initDefaultMeter() {
+        renderTrainer('ammeter', { maxValue: 10, totalDivisions: 20, majorStep: 5 }, 0, false, 'def');
+        document.getElementById('simResults').classList.add('disabled-panel');
+        deviceToggle.setEnabled(true);
+        errorToggle.setEnabled(true);
+        document.getElementById('checkBtn').classList.add('hidden');
+    }
+    initDefaultMeter();
+
+    document.getElementById('deviceButtons').addEventListener('click', (e) => {
+        if (e.target.classList.contains('toggle-btn') && !e.target.disabled) {
+            renderTrainer(e.target.dataset.value, getRandomMeterParams(e.target.dataset.value), 0, false, 'chg' + Date.now());
+        }
+    });
+
+    document.getElementById('startSimBtn').addEventListener('click', () => {
+        const type = deviceToggle.getValue();
+        const errType = errorToggle.getValue();
+        const { maxValue, totalDivisions, majorStep, cd } = getRandomMeterParams(type);
+        // Исключаем отклонение на 1 деление: диапазон от 2 до totalDivisions-2
+        const randomDiv = Math.floor(Math.random() * (totalDivisions - 3)) + 2;
+        const displayValue = randomDiv * cd;
+        const error = errType === 'full' ? cd : cd / 2;
+        const decimals = (cd.toString().split('.')[1] || '').length;
+        const errDecimals = (error.toString().split('.')[1] || '').length;
+        const maxDecimals = Math.max(decimals, errDecimals);
+
+        currentTrainerData = { type, maxValue, totalDivisions, majorStep, cd, randomDiv, displayValue, error, maxDecimals,
+            unit: type === 'ammeter' ? 'А' : 'В', prefix: type === 'ammeter' ? 'I' : 'U', errType };
+
+        const uid = 'sim' + Date.now();
+        renderTrainer(type, currentTrainerData, randomDiv, true, uid);
+        const needle = document.getElementById(`needle-${uid}`);
+        setTimeout(() => { if (needle) needle.style.transform = `rotate(${-50 + (randomDiv / totalDivisions) * 100}deg)`; }, 50);
+
+        document.getElementById('simResults').classList.remove('disabled-panel');
+        const fb = document.getElementById('simFeedback');
+        fb.classList.add('hidden'); fb.textContent = '';
+
+        ['inputLimit','inputCd','inputVal','inputErr'].forEach(id => {
+            const el = document.getElementById(id);
+            el.value = ''; el.classList.remove('error', 'correct'); el.disabled = false;
+            el.removeEventListener('input', enforceNumericInput);
+            el.addEventListener('input', enforceNumericInput);
+        });
+
+        document.getElementById('unitLimit').textContent = currentTrainerData.unit;
+        document.getElementById('unitCd').textContent = currentTrainerData.unit;
+        document.getElementById('unitVal').textContent = `${currentTrainerData.prefix} = (`;
+        document.getElementById('unitValEnd').textContent = `) ${currentTrainerData.unit}`;
+
+        document.getElementById('checkBtn').classList.remove('hidden');
+        document.getElementById('startSimBtn').disabled = true;
+        deviceToggle.setEnabled(false);
+        errorToggle.setEnabled(false);
+    });
+
+    document.getElementById('resetSimBtn').addEventListener('click', () => {
+        document.getElementById('simResults').classList.add('disabled-panel');
+        document.getElementById('startSimBtn').disabled = false;
+        deviceToggle.setEnabled(true);
+        errorToggle.setEnabled(true);
+        const type = deviceToggle.getValue();
+        renderTrainer(type, getRandomMeterParams(type), 0, false, 'rst' + Date.now());
+        currentTrainerData = null;
+        ['inputLimit','inputCd','inputVal','inputErr'].forEach(id => {
+            const el = document.getElementById(id); el.value = ''; el.classList.remove('error', 'correct'); el.disabled = false;
+        });
+        document.getElementById('simFeedback').classList.add('hidden');
+        document.getElementById('checkBtn').classList.add('hidden');
+    });
+
+    document.getElementById('checkBtn').addEventListener('click', () => {
+        if (!currentTrainerData) return;
+        const data = currentTrainerData;
+        let hasError = false;
+        const errorMessages = [];
+        let hasDecimalError = false;
+
+        const checkPlain = (inputId, expectedVal, fieldName) => {
+            const el = document.getElementById(inputId);
+            const valStr = el.value.trim().replace(',', '.');
+            const numVal = parseFloat(valStr);
+            if (valStr === '' || isNaN(numVal) || Math.abs(numVal - expectedVal) > 0.001) {
+                el.classList.add('error'); hasError = true;
+                if (fieldName === 'Предел измерения') {
+                    errorMessages.push('Неверно указан предел измерения.');
+                } else {
+                    errorMessages.push('Неверно указана цена деления.');
+                }
+            }
+        };
+
+        const checkWithDecimals = (inputId, expectedVal, fieldName, isErrorField) => {
+            const el = document.getElementById(inputId);
+            const valStr = el.value.trim().replace(',', '.');
+            const numVal = parseFloat(valStr);
+            if (valStr === '' || isNaN(numVal)) {
+                el.classList.add('error'); hasError = true;
+                errorMessages.push(`${fieldName} не введено.`); return;
+            }
+            if (Math.abs(numVal - expectedVal) > 0.001) {
+                el.classList.add('error'); hasError = true;
+                if (isErrorField) {
+                    const rule = data.errType === 'half' ? 'половине цены деления' : 'цене деления';
+                    errorMessages.push(`Погрешность равна ${rule}.`);
+                } else {
+                    errorMessages.push('Неверно определено показание по стрелке прибора.');
+                }
+                return;
+            }
+            const parts = valStr.split('.');
+            const curDec = parts.length > 1 ? parts[1].length : 0;
+            if (curDec !== data.maxDecimals) {
+                el.classList.add('error'); hasError = true;
+                hasDecimalError = true;
+            }
+        };
+
+        checkPlain('inputLimit', data.maxValue, 'Предел измерения');
+        checkPlain('inputCd', data.cd, 'Цена деления');
+        checkWithDecimals('inputVal', data.displayValue, 'Показание', false);
+        checkWithDecimals('inputErr', data.error, 'Погрешность', true);
+
+        if (hasDecimalError) {
+            errorMessages.push('Значение величины и погрешность должны быть записаны с одинаковым числом знаков после запятой.');
+        }
+
+        const feedback = document.getElementById('simFeedback');
+
+        if (hasError) {
+            feedback.classList.remove('hidden');
+            feedback.className = 'feedback error';
+            feedback.innerHTML = `<small>${errorMessages.join('<br>')}</small>`;
+            
+            setTimeout(() => {
+                document.getElementById('inputLimit').value = data.maxValue;
+                document.getElementById('inputCd').value = data.cd;
+                document.getElementById('inputVal').value = data.displayValue.toFixed(data.maxDecimals);
+                document.getElementById('inputErr').value = data.error.toFixed(data.maxDecimals);
+                
+                document.querySelectorAll('#simResults input.error').forEach(el => {
+                    el.classList.remove('error');
+                    el.classList.add('correct');
+                });
+            }, 1500);
+        } else {
+            feedback.classList.remove('hidden');
+            feedback.className = 'feedback success';
+            feedback.innerHTML = "Отлично! Всё абсолютно верно!";
+            document.getElementById('checkBtn').classList.add('hidden');
+            document.querySelectorAll('#simResults input').forEach(el => el.disabled = true);
+        }
+    });
+
+    // --- ПРОВЕРОЧНОЕ ЗАДАНИЕ ---
+    let testData = [], testErrorsCount = 0, testActive = false;
+
+    function runTest() {
+        document.getElementById('startTestBtn').classList.add('hidden');
+        document.getElementById('checkTestBtn').classList.remove('hidden');
+        const fb = document.getElementById('testFeedback');
+        fb.classList.add('hidden'); fb.textContent = '';
+
+        const container = document.getElementById('testMetersContainer');
+        container.innerHTML = '';
+        testData = []; testErrorsCount = 0; testActive = true;
+
+        const types = ['ammeter', 'voltmeter'];
+        if (Math.random() > 0.5) types.reverse();
+
+        types.forEach((type, index) => {
+            const { maxValue, totalDivisions, majorStep, cd } = getRandomMeterParams(type);
+            const randomDiv = Math.floor(Math.random() * (totalDivisions - 3)) + 2;
+            const displayValue = randomDiv * cd;
+            const error = type === 'ammeter' ? cd / 2 : cd;
+            const maxDecimals = Math.max((cd.toString().split('.')[1] || '').length, (error.toString().split('.')[1] || '').length);
+
+            testData.push({ type, maxValue, totalDivisions, majorStep, cd, randomDiv, displayValue, error, maxDecimals,
+                unit: type === 'ammeter' ? 'А' : 'В', prefix: type === 'ammeter' ? 'I' : 'U' });
+
+            const uid = `t${index}-${Date.now()}`;
+            const hintText = type === 'ammeter' ? 'Погрешность = ½ ЦЕНЫ ДЕЛЕНИЯ' : 'Погрешность = ЦЕНА ДЕЛЕНИЯ';
+
+            const itemDiv = document.createElement('div');
+            itemDiv.className = 'test-item';
+            itemDiv.innerHTML = `
+                <div class="hint">${hintText}</div>
+                <div class="meter-container">${createMeterSVG(type, maxValue, totalDivisions, majorStep, randomDiv, false, uid)}</div>
+                <div class="test-questions">
+                    <div class="test-row"><label>Предел:</label>
+                        <div class="input-group"><input type="text" class="test-input" data-index="${index}" data-field="limit"> <span>${testData[index].unit}</span></div></div>
+                    <div class="test-row"><label>Цена деления:</label>
+                        <div class="input-group"><input type="text" class="test-input" data-index="${index}" data-field="cd"> <span>${testData[index].unit}</span></div></div>
+                    <div class="test-row"><label>Показания:</label>
+                        <div class="input-group">
+                            <span>${testData[index].prefix} = (</span>
+                            <input type="text" class="test-input" data-index="${index}" data-field="val" style="width:70px;">
+                            <span>±</span>
+                            <input type="text" class="test-input" data-index="${index}" data-field="err" style="width:70px;">
+                            <span>) ${testData[index].unit}</span>
+                        </div></div>
+                </div>
+                <div class="item-feedback" id="itemFeedback-${index}"></div>`;
+            container.appendChild(itemDiv);
+        });
+        document.querySelectorAll('.test-input').forEach(i => i.addEventListener('input', enforceNumericInput));
+    }
+
+    document.getElementById('startTestBtn').addEventListener('click', runTest);
+
+    document.getElementById('checkTestBtn').addEventListener('click', () => {
+        if (!testActive) return;
+        let allCorrect = true;
+        let totalFieldErrors = 0;
+        const perItemErrors = { 0: [], 1: [] };
+        const perItemDecimalError = { 0: false, 1: false };
+
+        document.querySelectorAll('.test-input').forEach(input => {
+            input.classList.remove('error');
+            const idx = parseInt(input.dataset.index), field = input.dataset.field;
+            const data = testData[idx];
+            const valStr = input.value.trim().replace(',', '.');
+            const numVal = parseFloat(valStr);
+            let isCorrect = false, msg = '';
+
+            if (field === 'limit') {
+                isCorrect = !isNaN(numVal) && Math.abs(numVal - data.maxValue) < 0.001;
+                if (!isCorrect) msg = 'Неверно указан предел измерения.';
+            } else if (field === 'cd') {
+                isCorrect = !isNaN(numVal) && Math.abs(numVal - data.cd) < 0.001;
+                if (!isCorrect) msg = 'Неверно указана цена деления.';
+            } else if (field === 'val') {
+                if (isNaN(numVal) || Math.abs(numVal - data.displayValue) > 0.001) msg = 'Неверно определено показание по стрелке прибора.';
+                else if (valStr !== data.displayValue.toFixed(data.maxDecimals)) { msg = ''; perItemDecimalError[idx] = true; }
+                else isCorrect = true;
+            } else if (field === 'err') {
+                if (isNaN(numVal) || Math.abs(numVal - data.error) > 0.001) {
+                    const rule = data.type === 'ammeter' ? 'половине цены деления' : 'цене деления';
+                    msg = `Погрешность равна ${rule}.`;
+                } else if (valStr !== data.error.toFixed(data.maxDecimals)) { msg = ''; perItemDecimalError[idx] = true; }
+                else isCorrect = true;
+            }
+
+            if (!isCorrect) {
+                allCorrect = false;
+                input.classList.add('error');
+                totalFieldErrors++;
+                if (msg) perItemErrors[idx].push(msg);
+            }
+        });
+
+        [0, 1].forEach(idx => {
+            const slot = document.getElementById(`itemFeedback-${idx}`);
+            const msgs = perItemErrors[idx];
+            if (perItemDecimalError[idx]) {
+                msgs.push('Значение величины и погрешность должны быть записаны с одинаковым числом знаков после запятой.');
+            }
+            const uniqueMsgs = [...new Set(msgs)];
+            slot.innerHTML = uniqueMsgs.length > 0 ? `<div class="feedback error">${uniqueMsgs.join('<br>')}</div>` : '';
+        });
+
+        const feedback = document.getElementById('testFeedback');
+
+        if (allCorrect) {
+            feedback.classList.remove('hidden');
+            feedback.className = 'feedback success';
+            feedback.innerHTML = testErrorsCount === 0 ? "Отлично! Все ответы верные с первого раза!"
+                : `Вы исправили ${testErrorsCount} ${getErrorWord(testErrorsCount)} и завершили задание верно!`;
+            document.getElementById('checkTestBtn').classList.add('hidden');
+            document.getElementById('startTestBtn').classList.remove('hidden');
+            testActive = false;
+        } else {
+            testErrorsCount += totalFieldErrors;
+            feedback.classList.add('hidden');
+        }
+    });
+
+    document.getElementById('goToTest').addEventListener('click', () => {
+        document.getElementById('page-trainer').classList.remove('active');
+        document.getElementById('page-test').classList.add('active');
+        if (document.getElementById('testMetersContainer').innerHTML === '') runTest();
+    });
+    document.getElementById('goToTrainer').addEventListener('click', () => {
+        document.getElementById('page-test').classList.remove('active');
+        document.getElementById('page-trainer').classList.add('active');
+    });
+</script>
+</body>
+</html>
